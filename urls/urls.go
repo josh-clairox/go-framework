@@ -407,15 +407,25 @@ func fill(pattern string, params Params) (string, error) {
 		case kind == routepattern.Wildcard:
 			parts := strings.Split(value, "/")
 			for i, part := range parts {
-				parts[i] = url.PathEscape(part)
+				parts[i] = escapeSegment(part)
 			}
 			filled = append(filled, strings.Join(parts, "/"))
 		default:
-			filled = append(filled, url.PathEscape(value))
+			filled = append(filled, escapeSegment(value))
 		}
 	}
 
 	return strings.Join(filled, "/"), nil
+}
+
+// escapeSegment escapes one path segment. A "." or ".." segment is written as
+// %2E or %2E%2E, since browsers resolve dot segments away (RFC 3986 section
+// 5.2.4) and the URL would point somewhere else.
+func escapeSegment(segment string) string {
+	if segment == "." || segment == ".." {
+		return strings.Repeat("%2E", len(segment))
+	}
+	return url.PathEscape(segment)
 }
 
 // fillDomain replaces each {name} in a route's domain with its value from
